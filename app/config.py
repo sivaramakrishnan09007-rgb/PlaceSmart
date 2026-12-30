@@ -46,13 +46,14 @@ def build_database_uri() -> str:
     url = (os.environ.get("DATABASE_URL") or "").strip()
     if url:
         return url
-    if _env_bool("USE_SQLITE", False):
+    mysql_host = (os.environ.get("MYSQL_HOST") or "").strip()
+    if _env_bool("USE_SQLITE", False) or not mysql_host:
         os.makedirs(INSTANCE_DIR, exist_ok=True)
         return "sqlite:///" + os.path.join(INSTANCE_DIR, "place_smart_dev.db").replace("\\", "/")
 
     user = quote_plus(os.environ.get("MYSQL_USER", "root"))
     password = quote_plus(os.environ.get("MYSQL_PASSWORD", ""))
-    host = os.environ.get("MYSQL_HOST", "127.0.0.1")
+    host = mysql_host
     port = os.environ.get("MYSQL_PORT", "3306")
     name = os.environ.get("MYSQL_DATABASE", "place_smart")
     return f"mysql+pymysql://{user}:{password}@{host}:{port}/{name}?charset=utf8mb4"
