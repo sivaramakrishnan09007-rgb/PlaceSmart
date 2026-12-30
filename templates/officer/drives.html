@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "partials/_forms.html" import render_field %}
+{% block title %}Company Drives — Place Smart{% endblock %}
+{% block page_title %}Company Drives{% endblock %}
+{% block breadcrumb %}Placement Incharge / Company Drives{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Company Drives</h1>
+    <p class="text-muted-custom mb-0">
+      Configure company eligibility criteria, required skills, deadlines, and drive status.
+    </p>
+  </div>
+  {% if editing %}
+    <a class="btn btn-sm btn-outline-navy" href="{{ url_for('officer.drives') }}">
+      <i class="bi bi-plus-circle me-1"></i>New Drive
+    </a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card-surface card-pad">
+      <h2 class="h3-card mb-3">
+        {{ 'Edit Drive: ' ~ editing.company_name if editing else 'Create New Drive' }}
+      </h2>
+      <form method="post" action="{{ url_for('officer.drives', edit=editing.id if editing else None) }}">
+        {{ form.hidden_tag() }}
+        {% if editing %}
+          <input type="hidden" name="drive_id" value="{{ editing.id }}">
+        {% endif %}
+        {{ render_field(form.company_name) }}
+        {{ render_field(form.role_title) }}
+        <div class="row g-2">
+          <div class="col-md-6">{{ render_field(form.job_location) }}</div>
+          <div class="col-md-6">{{ render_field(form.package_lpa) }}</div>
+        </div>
+        <div class="row g-2">
+          <div class="col-md-4">{{ render_field(form.drive_date) }}</div>
+          <div class="col-md-4">{{ render_field(form.application_deadline) }}</div>
+          <div class="col-md-4">{{ render_field(form.status) }}</div>
+        </div>
+        {{ render_field(form.description) }}
+
+        <hr class="my-3">
+        <h3 class="h3-card mb-2">Eligibility Criteria</h3>
+        <div class="row g-2">
+          <div class="col-md-4">{{ render_field(form.min_cgpa) }}</div>
+          <div class="col-md-4">{{ render_field(form.max_active_arrears) }}</div>
+          <div class="col-md-4">{{ render_field(form.max_cleared_arrears) }}</div>
+        </div>
+        <div class="row g-2">
+          <div class="col-md-4">{{ render_field(form.min_tenth_percentage) }}</div>
+          <div class="col-md-4">{{ render_field(form.min_twelfth_percentage) }}</div>
+          <div class="col-md-4">{{ render_field(form.min_skill_match_percentage) }}</div>
+        </div>
+        {{ render_field(form.allowed_department_ids) }}
+        {{ render_field(form.required_skill_ids) }}
+        <div class="form-check mb-3">
+          {{ form.require_verified_academics(class="form-check-input") }}
+          {{ form.require_verified_academics.label(class="form-check-label") }}
+        </div>
+        <button type="submit" class="btn btn-navy w-100">
+          <i class="bi bi-save me-1"></i>{{ 'Update Drive' if editing else 'Create Drive' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-surface card-pad">
+      <h2 class="h3-card mb-3">Configured Drives ({{ drives|length }})</h2>
+      {% if drives %}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Company &amp; Role</th>
+                <th>Criteria</th>
+                <th>Status</th>
+                <th>Apps</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in drives %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ d.company_name }}</div>
+                    <div class="small text-muted-custom">{{ d.role_title }}</div>
+                    {% if d.package_lpa %}
+                      <div class="small text-muted-custom tabular-nums">{{ d.package_lpa }} LPA</div>
+                    {% endif %}
+                  </td>
+                  <td class="small tabular-nums">
+                    {% if d.min_cgpa is not none %}CGPA &ge; {{ d.min_cgpa }}<br>{% endif %}
+                    {% if d.max_active_arrears is not none %}Arrears &le; {{ d.max_active_arrears }}<br>{% endif %}
+                    {% if d.required_skills %}{{ d.required_skills|length }} skill(s){% endif %}
+                  </td>
+                  <td>
+                    {% if d.status == drive_status.OPEN %}
+                      <span class="badge-status is-success"><i class="bi bi-unlock-fill"></i>Open</span>
+                    {% elif d.status == drive_status.CLOSED %}
+                      <span class="badge-status is-danger"><i class="bi bi-lock-fill"></i>Closed</span>
+                    {% else %}
+                      <span class="badge-status is-neutral"><i class="bi bi-pencil"></i>Draft</span>
+                    {% endif %}
+                  </td>
+                  <td class="tabular-nums">{{ d.applications|length }}</td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                      <a class="btn btn-sm btn-outline-navy" href="{{ url_for('officer.drives', edit=d.id) }}">
+                        Edit
+                      </a>
+                      <a class="btn btn-sm btn-navy" href="{{ url_for('officer.shortlist', drive=d.id) }}">
+                        Shortlist
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <i class="bi bi-building"></i>
+          <p class="mb-0 text-muted-custom">No company drives created yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Place Smart — Smart Student Placement Selection System{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <p class="text-uppercase fw-semibold mb-2" style="letter-spacing:.12em;color:#8fb0e6">
+          Campus Placements
+        </p>
+        <h1>Identify and select the right students for every campus drive.</h1>
+        <p class="lead mt-3">
+          Place Smart scores academics, online tests, resumes, certificates and
+          activities on the server, ranks every student, and shows each one
+          exactly how their score was built — then recommends candidates so the
+          Placement Incharge can make the final call.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a class="btn btn-accent btn-lg px-4" href="{{ url_for('auth.login') }}">
+            <i class="bi bi-mortarboard me-2"></i>Student Sign In
+          </a>
+          <a class="btn btn-outline-light btn-lg px-4" href="{{ url_for('auth.login_incharge') }}">
+            <i class="bi bi-person-badge me-2"></i>Placement Incharge
+          </a>
+          <a class="btn btn-outline-light btn-lg px-4" href="{{ url_for('auth.register') }}">
+            Register
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="stat-tile">
+              <div class="stat-value tabular-nums">{{ stats.students }}</div>
+              <div class="stat-label">Registered students</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="stat-tile">
+              <div class="stat-value tabular-nums">{{ stats.departments }}</div>
+              <div class="stat-label">Departments</div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="stat-tile">
+              <div class="stat-value tabular-nums">{{ stats.open_drives }}</div>
+              <div class="stat-label">Company drives currently open</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container py-5">
+  <h2 class="h2-section mb-4">What the system does</h2>
+  <div class="row g-4">
+    <div class="col-md-6 col-lg-4">
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-graph-up-arrow"></i></span>
+        <h3 class="h3-card">Transparent scoring</h3>
+        <p class="text-muted-custom mb-0">
+          Academics, tests, resume, certificates and activities are each scored
+          0–100 and combined 30/30/20/10/10. Weight changes are versioned by the
+          Super Admin.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-file-earmark-check"></i></span>
+        <h3 class="h3-card">Verified evidence</h3>
+        <p class="text-muted-custom mb-0">
+          Resumes, marksheets, certificates and activity proofs are uploaded and
+          reviewed. Only the student reviews a parsed resume before it is saved,
+          and only approved evidence scores.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-clipboard2-check"></i></span>
+        <h3 class="h3-card">Online tests</h3>
+        <p class="text-muted-custom mb-0">
+          Aptitude, logical, communication, programming and technical tests with
+          a server-side timer, shuffled papers, autosave and automatic marking.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-people"></i></span>
+        <h3 class="h3-card">Rankings</h3>
+        <p class="text-muted-custom mb-0">
+          College-wide and department-wise ranking with deterministic tie-breaks:
+          test score, CGPA, fewer active arrears, register number.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-briefcase"></i></span>
+        <h3 class="h3-card">Company drives</h3>
+        <p class="text-muted-custom mb-0">
+          Drives carry explicit eligibility rules; every student sees exactly
+          which rule they failed, and matching blends overall score with
+          required-skill coverage.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-4">
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-shield-lock"></i></span>
+        <h3 class="h3-card">Fair by design</h3>
+        <p class="text-muted-custom mb-0">
+          Gender, religion, caste, photo, income and address are never collected
+          or scored. Officers make the final selection; overrides require a
+          written reason kept in an audit log.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

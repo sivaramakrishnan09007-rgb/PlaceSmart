@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Incharge dashboard — Place Smart{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Placement Incharge / Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Placement Incharge dashboard</h1>
+    <p class="text-muted-custom mb-0">Batch readiness, verification queue and active drives.</p>
+  </div>
+  <span class="badge-status is-neutral"><i class="bi bi-briefcase"></i>Placement Incharge</span>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card">
+    <div class="stat-label">Students</div>
+    <div class="stat-value tabular-nums">{{ kpis.students }}</div>
+    <div class="stat-hint">{{ kpis.departments }} active departments</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Certificates pending</div>
+    <div class="stat-value tabular-nums">{{ kpis.pending_certificates }}</div>
+    <div class="stat-hint">Awaiting your verification</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Activities pending</div>
+    <div class="stat-value tabular-nums">{{ kpis.pending_activities }}</div>
+    <div class="stat-hint">Awaiting your approval</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Resumes to review</div>
+    <div class="stat-value tabular-nums">{{ kpis.pending_resumes }}</div>
+    <div class="stat-hint">Parsed, awaiting student confirmation</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Open drives</div>
+    <div class="stat-value tabular-nums">{{ kpis.open_drives }}</div>
+    <div class="stat-hint">Accepting applications</div>
+  </div>
+</div>
+
+<div class="card-surface card-pad">
+  <h2 class="h2-section mb-3">Students by department</h2>
+  <table class="table-surface">
+    <thead>
+      <tr><th>Department</th><th>Code</th><th>Students</th></tr>
+    </thead>
+    <tbody>
+      {% for row in by_department %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td><span class="badge-status is-neutral">{{ row.code }}</span></td>
+          <td class="tabular-nums">{{ row.students }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="text-muted-custom">No active departments yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

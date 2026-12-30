@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Ranking &amp; Shortlist — Place Smart{% endblock %}
+{% block page_title %}Ranking &amp; Shortlist{% endblock %}
+{% block breadcrumb %}Placement Incharge / Shortlist{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Ranking &amp; Shortlist</h1>
+    <p class="text-muted-custom mb-0">
+      Candidates are auto-ranked by Match Score. Shortlisting and overrides remain human decisions with a documented audit trail.
+    </p>
+  </div>
+  {% if selected_drive %}
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-sm btn-outline-navy"
+         href="{{ url_for('officer.export_shortlist', drive_id=selected_drive.id) }}">
+        <i class="bi bi-download me-1"></i>Export CSV
+      </a>
+      <form method="post" action="{{ url_for('officer.notify_shortlist', drive_id=selected_drive.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-navy">
+          <i class="bi bi-bell me-1"></i>Notify Shortlisted
+        </button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card-surface card-pad mb-4">
+  <form method="get" action="{{ url_for('officer.shortlist') }}" class="row g-2 align-items-end">
+    <div class="col-md-8">
+      <label class="form-label fw-semibold" for="driveSelect">Select Company Drive</label>
+      <select id="driveSelect" name="drive" class="form-select" onchange="this.form.submit()">
+        {% for d in drives %}
+          <option value="{{ d.id }}" {{ 'selected' if selected_drive and d.id == selected_drive.id }}>
+            {{ d.company_name }} — {{ d.role_title }} ({{ d.status.value|title }}, {{ d.applications|length }} apps)
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <button type="submit" class="btn btn-outline-navy w-100">Load Candidates</button>
+    </div>
+  </form>
+</div>
+
+{% if selected_drive %}
+  <div class="card-surface card-pad mb-4">
+    <h2 class="h3-card mb-3">
+      Ranked Applicants — {{ selected_drive.company_name }} ({{ applications|length }})
+    </h2>
+    {% if applications %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Student</th>
+              <th>Overall</th>
+              <th>Skill Match</th>
+              <th>Match Score</th>
+              <th>Status</th>
+              <th>Human Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in applications %}
+              <tr>
+                <td class="fw-bold tabular-nums">#{{ app.rank_in_drive }}</td>
+                <td>
+                  <a class="fw-semibold text-decoration-none"
+                     href="{{ url_for('officer.student_detail', student_id=app.student_id) }}">
+                    {{ app.student.full_name }}
+                  </a>
+                  <div class="small text-muted-custom tabular-nums">
+                    {{ app.student.register_number }} &middot; {{ app.student.department_code }}
+                  </div>
+                  {% if app.is_overridden %}
+                    <div class="small text-warning-emphasis mt-1">
+                      <i class="bi bi-shield-exclamation me-1"></i>Override: {{ app.override_reason }}
+                    </div>
+                  {% endif %}
+                </td>
+                <td class="tabular-nums">{{ app.overall_score_at_apply or '—' }}</td>
+                <td class="tabular-nums">{{ app.skill_match_at_apply or '0' }}%</td>
+                <td class="fw-semibold tabular-nums">{{ app.match_score_at_apply or '—' }}</td>
+                <td>
+                  {% if app.status == app_status.SELECTED %}
+                    <span class="badge-status is-success"><i class="bi bi-trophy-fill"></i>Selected</span>
+                  {% elif app.status == app_status.SHORTLISTED %}
+                    <span class="badge-status is-success"><i class="bi bi-check2-all"></i>Shortlisted</span>
+                  {% elif app.status == app_status.REJECTED %}
+                    <span class="badge-status is-danger"><i class="bi bi-x-circle-fill"></i>Rejected</span>
+                  {% else %}
+                    <span class="badge-status is-warning"><i class="bi bi-clock-fill"></i>Applied</span>
+                  {% endif %}
+                  {% if app.notified_at %}
+                    <div class="small text-muted-custom mt-1">Notified</div>
+                  {% endif %}
+                </td>
+                <td style="min-width: 280px;">
+                  <form method="post"
+                        action="{{ url_for('officer.decide_shortlist', application_id=app.id) }}"
+                        class="d-flex flex-column gap-1">
+                    {{ decision_form.hidden_tag() }}
+                    <div class="input-group input-group-sm">
+                      <select name="decision" class="form-select form-select-sm" aria-label="Decision">
+                        <option value="shortlisted" {{ 'selected' if app.status.value == 'shortlisted' }}>Shortlist</option>
+                        <option value="selected" {{ 'selected' if app.status.value == 'selected' }}>Select</option>
+                        <option value="rejected" {{ 'selected' if app.status.value == 'rejected' }}>Reject</option>
+                        <option value="applied" {{ 'selected' if app.status.value == 'applied' }}>Applied</option>
+                      </select>
+                      <button type="submit" class="btn btn-navy">Save</button>
+                    </div>
+                    <input type="text" name="remark" value="{{ app.decision_remark or '' }}"
+                           class="form-control form-control-sm" placeholder="Decision remark (optional)">
+                    {% if not app.is_eligible %}
+                      <input type="text" name="override_reason" value="{{ app.override_reason or '' }}"
+                             class="form-control form-control-sm" placeholder="Override reason (required)">
+                    {% endif %}
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <p class="mb-0 text-muted-custom">No applications yet for this drive.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if other_students %}
+    <div class="card-surface card-pad">
+      <h2 class="h3-card mb-2">Documented Override Shortlist</h2>
+      <p class="small text-muted-custom mb-3">
+        Shortlist a student who has not applied or did not meet automated criteria. A written reason is mandatory.
+      </p>
+      <form method="post" action="{{ url_for('officer.override_shortlist', drive_id=selected_drive.id) }}"
+            class="row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" for="overrideStudent">Student</label>
+          <select id="overrideStudent" name="student_id" class="form-select form-select-sm" required>
+            <option value="">Choose student...</option>
+            {% for s in other_students %}
+              <option value="{{ s.id }}">{{ s.full_name }} ({{ s.register_number }} · {{ s.department_code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small fw-semibold" for="overrideReason">Written Override Reason</label>
+          <input id="overrideReason" type="text" name="override_reason" class="form-control form-control-sm"
+                 placeholder="Required reason for override" required>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-sm btn-outline-navy w-100">
+            <i class="bi bi-shield-check me-1"></i>Override &amp; Shortlist
+          </button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="card-surface card-pad empty-state">
+    <i class="bi bi-building"></i>
+    <p class="mb-0 text-muted-custom">Create a company drive first to manage shortlists.</p>
+  </div>
+{% endif %}
+{% endblock %}

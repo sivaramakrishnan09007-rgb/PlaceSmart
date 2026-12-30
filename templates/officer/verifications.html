@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Verifications — Place Smart{% endblock %}
+{% block page_title %}Verification queue{% endblock %}
+{% block breadcrumb %}Placement Incharge / Verifications{% endblock %}
+
+{% macro kind_label(kind) %}
+  {%- if kind == 'academic' -%}Academic record
+  {%- elif kind == 'semester' -%}Semester record
+  {%- else -%}{{ kind|title }}
+  {%- endif -%}
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Verification queue</h1>
+    <p class="text-muted-custom mb-0">
+      Review the submitted document, then approve it or reject it with a reason.
+    </p>
+  </div>
+  <span class="badge-status is-warning">
+    <i class="bi bi-inbox"></i>{{ queue|length }} pending
+  </span>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a class="btn btn-sm {{ 'btn-navy' if kind is none else 'btn-outline-navy' }}"
+     href="{{ url_for('officer.verifications') }}">
+    All · {{ counts.certificate + counts.activity + counts.academic + counts.semester }}
+  </a>
+  <a class="btn btn-sm {{ 'btn-navy' if kind == 'certificate' else 'btn-outline-navy' }}"
+     href="{{ url_for('officer.verifications', type='certificate') }}">
+    Certificates · {{ counts.certificate }}
+  </a>
+  <a class="btn btn-sm {{ 'btn-navy' if kind == 'activity' else 'btn-outline-navy' }}"
+     href="{{ url_for('officer.verifications', type='activity') }}">
+    Activities · {{ counts.activity }}
+  </a>
+  <a class="btn btn-sm {{ 'btn-navy' if kind == 'academic' else 'btn-outline-navy' }}"
+     href="{{ url_for('officer.verifications', type='academic') }}">
+    Academic · {{ counts.academic }}
+  </a>
+  <a class="btn btn-sm {{ 'btn-navy' if kind == 'semester' else 'btn-outline-navy' }}"
+     href="{{ url_for('officer.verifications', type='semester') }}">
+    Semesters · {{ counts.semester }}
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Pending items</h2>
+      <div class="verify-list">
+        {% for entry in queue %}
+          <a class="verify-item {{ 'is-active' if selected and selected.kind == entry.kind and selected.id == entry.id }}"
+             href="{{ url_for('officer.verifications', type=kind, item=entry.id) }}"
+             {% if selected and selected.kind == entry.kind and selected.id == entry.id %}aria-current="true"{% endif %}>
+            <div class="verify-title">{{ entry.title }}</div>
+            <div class="verify-sub">{{ entry.subtitle }}</div>
+            <div class="verify-sub">
+              {{ kind_label(entry.kind) }}
+              {% if entry.student %} · {{ entry.student.register_number }}{% endif %}
+            </div>
+          </a>
+        {% else %}
+          <p class="text-muted-custom mb-0">
+            <i class="bi bi-check2-circle"></i> Nothing is waiting for verification. Great work.
+          </p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if selected %}
+      <div class="card-surface card-pad">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h2 class="h2-section">{{ selected.title }}</h2>
+            <p class="text-muted-custom mb-0">{{ selected.subtitle }}</p>
+            {% if selected.meta %}<p class="text-muted-custom small mb-0">{{ selected.meta }}</p>{% endif %}
+          </div>
+          <span class="badge-status is-neutral">{{ kind_label(selected.kind) }}</span>
+        </div>
+
+        {% if selected.student %}
+          <div class="small text-muted-custom mb-3">
+            <i class="bi bi-person-badge"></i>
+            {{ selected.student.full_name }} · {{ selected.student.register_number }}
+            · {{ selected.student.department_code }}
+          </div>
+        {% endif %}
+
+        {% if selected.file %}
+          {% if selected.previewable %}
+            {% if selected.is_image %}
+              <img class="doc-image" src="{{ url_for('files.download', file_id=selected.file.id) }}"
+                   alt="Preview of {{ selected.file.original_name }}">
+            {% else %}
+              <iframe class="doc-frame" src="{{ url_for('files.download', file_id=selected.file.id) }}"
+                      title="Preview of {{ selected.file.original_name }}"></iframe>
+            {% endif %}
+          {% else %}
+            <div class="doc-empty">
+              <i class="bi bi-file-earmark-arrow-down fs-2"></i>
+              <p class="mb-3">This file type cannot be previewed in the browser.</p>
+              <a class="btn btn-sm btn-outline-navy"
+                 href="{{ url_for('files.download', file_id=selected.file.id) }}">
+                Download {{ selected.file.original_name }}
+              </a>
+            </div>
+          {% endif %}
+          <p class="text-muted-custom small mt-2 mb-0">
+            <i class="bi bi-paperclip"></i> {{ selected.file.original_name }} ·
+            {{ selected.file.size_kb }} KB ·
+            <a href="{{ url_for('files.download', file_id=selected.file.id) }}" target="_blank" rel="noopener">
+              open in a new tab
+            </a>
+          </p>
+        {% else %}
+          <div class="doc-empty">
+            <i class="bi bi-inbox fs-2"></i>
+            <p class="mb-0">No document is attached to this record.</p>
+          </div>
+        {% endif %}
+
+        <form method="post" class="mt-4" novalidate
+              action="{{ url_for('officer.decide', kind=selected.kind, record_id=selected.id) }}">
+          {{ form.hidden_tag() }}
+          <label class="form-label" for="{{ form.remark.id }}">{{ form.remark.label.text }}</label>
+          {{ form.remark(class="form-control", rows="3",
+                         placeholder="Required when rejecting — tell the student exactly what to fix.") }}
+          {% for error in form.remark.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button class="btn btn-navy" type="submit" name="decision" value="approve">
+              <i class="bi bi-check-lg"></i> Approve
+            </button>
+            <button class="btn btn-outline-navy" type="submit" name="decision" value="reject">
+              <i class="bi bi-x-lg"></i> Reject
+            </button>
+          </div>
+        </form>
+      </div>
+    {% else %}
+      <div class="card-surface card-pad text-center text-muted-custom">
+        <i class="bi bi-check2-circle fs-2"></i>
+        <p class="mb-0 mt-2">There is nothing to verify right now.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{# Reusable form field renderer: label + control + hint + inline errors. #}
+{% macro render_field(field, hint=None, control_class="form-control", autocomplete=None) %}
+  <div class="mb-3">
+    {{ field.label(class="form-label") }}
+    {{ field(class=control_class + (" is-invalid" if field.errors else ""), autocomplete=autocomplete) }}
+    {% if hint %}<div class="field-hint">{{ hint }}</div>{% endif %}
+    {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </div>
+{% endmacro %}

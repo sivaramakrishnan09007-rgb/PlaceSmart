@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "partials/_badges.html" import status_badge %}
+{% block title %}Certificates — Place Smart{% endblock %}
+{% block page_title %}Certificates{% endblock %}
+{% block breadcrumb %}Student / Certificates{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Certificates</h1>
+    <p class="text-muted-custom mb-0">
+      Upload technical and course certificates. A Placement Incharge verifies each one before it
+      counts towards your score.
+    </p>
+  </div>
+  <span class="badge-status is-neutral"><i class="bi bi-patch-check"></i>{{ certificates|length }} submitted</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-1">Upload Certificate</h2>
+      <p class="small text-muted-custom mb-3">
+        Just choose the type, enter a title, and attach your PDF or image.
+      </p>
+      <form method="post" enctype="multipart/form-data" novalidate id="certificateUploadForm">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.cert_type.id }}">{{ form.cert_type.label.text }}</label>
+          {{ form.cert_type(class="form-select" + (" is-invalid" if form.cert_type.errors else "")) }}
+          {% for error in form.cert_type.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.title.id }}">{{ form.title.label.text }}</label>
+          {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="e.g. AWS Cloud Practitioner") }}
+          {% for error in form.title.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.proof.id }}">{{ form.proof.label.text }}</label>
+          {{ form.proof(class="form-control", accept=accept, required=True) }}
+          <div class="field-hint">
+            <i class="bi bi-file-earmark-check me-1"></i>
+            Allowed formats: <strong>PDF, PNG, JPG, JPEG</strong> &middot; max {{ max_mb }} MB
+          </div>
+          <div id="certFormatError" class="field-error d-none"></div>
+          {% for error in form.proof.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+
+        <details class="mb-3">
+          <summary class="small fw-semibold text-navy" style="cursor: pointer;">
+            Optional details (Issuer, Date, Credential ID)
+          </summary>
+          <div class="pt-3">
+            <div class="row g-2">
+              <div class="col-sm-7">
+                <label class="form-label small" for="{{ form.issuer.id }}">{{ form.issuer.label.text }}</label>
+                {{ form.issuer(class="form-control form-control-sm", placeholder="e.g. Coursera / NPTEL") }}
+                {% for error in form.issuer.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+              </div>
+              <div class="col-sm-5">
+                <label class="form-label small" for="{{ form.issued_on.id }}">{{ form.issued_on.label.text }}</label>
+                {{ form.issued_on(class="form-control form-control-sm", type="date") }}
+                {% for error in form.issued_on.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+              </div>
+            </div>
+            <div class="mt-2">
+              <label class="form-label small" for="{{ form.credential_id.id }}">{{ form.credential_id.label.text }}</label>
+              {{ form.credential_id(class="form-control form-control-sm", placeholder="Optional") }}
+              {% for error in form.credential_id.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+        </details>
+
+        {{ form.submit(class="btn btn-navy w-100") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Your certificates</h2>
+
+      {% if certificates %}
+        <div class="table-responsive">
+          <table class="table-surface">
+            <thead>
+              <tr>
+                <th>Certificate</th><th>Type</th><th>Issued</th><th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for certificate in certificates %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ certificate.title }}</div>
+                    <div class="text-muted-custom small">
+                      {{ certificate.issuer or 'Issuer not given' }}
+                      {% if certificate.credential_id %} · ID {{ certificate.credential_id }}{% endif %}
+                    </div>
+                    {% if certificate.review_status.value == 'rejected' and certificate.remark %}
+                      <div class="field-error mt-1"><i class="bi bi-info-circle"></i> {{ certificate.remark }}</div>
+                    {% endif %}
+                  </td>
+                  <td>{{ certificate.cert_type.value.replace('_', ' ')|title }}</td>
+                  <td class="tabular-nums">
+                    {{ certificate.issued_on.strftime('%d %b %Y') if certificate.issued_on else '—' }}
+                  </td>
+                  <td>{{ status_badge(certificate.review_status) }}</td>
+                  <td class="text-end">
+                    {% if certificate.file %}
+                      <a class="btn btn-sm btn-outline-navy"
+                         href="{{ url_for('files.download', file_id=certificate.file.id) }}"
+                         target="_blank" rel="noopener"><i class="bi bi-file-earmark-text"></i> View</a>
+                    {% endif %}
+                    {% if certificate.review_status.value != 'approved' %}
+                      <form method="post" class="d-inline"
+                            action="{{ url_for('student.delete_certificate', certificate_id=certificate.id) }}"
+                            onsubmit="return confirm('Withdraw this certificate?');">
+                        {{ form.csrf_token }}
+                        <button class="btn btn-sm btn-outline-navy" type="submit" aria-label="Withdraw certificate">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted-custom mb-0">
+          You have not submitted any certificates yet. Add your first one using the form.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

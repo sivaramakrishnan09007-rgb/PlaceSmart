@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Academics — Place Smart{% endblock %}
+{% block page_title %}Profile &amp; Academics{% endblock %}
+{% block breadcrumb %}Student / Profile &amp; Academics{% endblock %}
+
+{% macro status_badge(status) %}
+  {% if status == review_status.APPROVED %}
+    <span class="badge-status is-success"><i class="bi bi-check-circle-fill"></i>Approved</span>
+  {% elif status == review_status.REJECTED %}
+    <span class="badge-status is-danger"><i class="bi bi-x-circle-fill"></i>Rejected</span>
+  {% else %}
+    <span class="badge-status is-warning"><i class="bi bi-clock-fill"></i>Pending</span>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Profile &amp; Academic Records</h1>
+    <p class="text-muted-custom mb-0">
+      Verified semester records become read-only after Placement Incharge approval.
+    </p>
+  </div>
+  {% if locked %}
+    <span class="badge-status is-success"><i class="bi bi-shield-check"></i>Verified</span>
+  {% else %}
+    <span class="badge-status is-warning"><i class="bi bi-clock-fill"></i>Awaiting verification</span>
+  {% endif %}
+</div>
+
+{% if locked %}
+  <div class="alert alert-info" role="status">
+    <i class="bi bi-info-circle"></i>
+    Your academic records have been verified by the Placement Incharge, so the academic
+    fields are locked. Contact the placement office if a correction is needed.
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Personal &amp; Schooling</h2>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="{{ form.full_name.id }}">{{ form.full_name.label.text }}</label>
+            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else "")) }}
+            {% for error in form.full_name.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-sm-6">
+            <label class="form-label" for="profReg">Register number</label>
+            <input id="profReg" class="form-control tabular-nums" value="{{ student.register_number }}" readonly>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="profDept">Department</label>
+            <input id="profDept" class="form-control" value="{{ student.department.label }}" readonly>
+          </div>
+
+          <div class="col-sm-6">
+            <label class="form-label" for="{{ form.tenth_percentage.id }}">{{ form.tenth_percentage.label.text }}</label>
+            {{ form.tenth_percentage(class="form-control tabular-nums" + (" is-invalid" if form.tenth_percentage.errors else ""), step="0.01", readonly=locked) }}
+            {% for error in form.tenth_percentage.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="{{ form.twelfth_percentage.id }}">{{ form.twelfth_percentage.label.text }}</label>
+            {{ form.twelfth_percentage(class="form-control tabular-nums" + (" is-invalid" if form.twelfth_percentage.errors else ""), step="0.01", readonly=locked) }}
+            {% for error in form.twelfth_percentage.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-sm-6">
+            <label class="form-label" for="{{ form.phone.id }}">{{ form.phone.label.text }}</label>
+            {{ form.phone(class="form-control", autocomplete="tel") }}
+            {% for error in form.phone.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="{{ form.date_of_birth.id }}">{{ form.date_of_birth.label.text }}</label>
+            {{ form.date_of_birth(class="form-control", type="date") }}
+            {% for error in form.date_of_birth.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label" for="{{ form.linkedin_url.id }}">{{ form.linkedin_url.label.text }}</label>
+            {{ form.linkedin_url(class="form-control", placeholder="Optional — e.g. linkedin.com/in/your-id or your-id") }}
+            {% for error in form.linkedin_url.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.cgpa.id }}">{{ form.cgpa.label.text }}</label>
+            {{ form.cgpa(class="form-control tabular-nums" + (" is-invalid" if form.cgpa.errors else ""), step="0.01", readonly=locked) }}
+            {% for error in form.cgpa.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.active_arrears.id }}">{{ form.active_arrears.label.text }}</label>
+            {{ form.active_arrears(class="form-control tabular-nums" + (" is-invalid" if form.active_arrears.errors else ""), readonly=locked) }}
+            {% for error in form.active_arrears.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.cleared_arrears.id }}">{{ form.cleared_arrears.label.text }}</label>
+            {{ form.cleared_arrears(class="form-control tabular-nums" + (" is-invalid" if form.cleared_arrears.errors else ""), readonly=locked) }}
+            {% for error in form.cleared_arrears.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+
+          {% if not locked %}
+            <div class="col-12">
+              {{ form.submit(class="btn btn-navy") }}
+            </div>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Academic score</h2>
+      <div class="d-flex align-items-end gap-2 mb-3">
+        <span class="stat-value tabular-nums">{{ '%.2f'|format(academic_score) }}</span>
+        <span class="text-muted-custom mb-1">/ 100</span>
+      </div>
+
+      <p class="text-muted-custom small mb-2">How this is calculated:</p>
+      <p class="small mb-3" style="font-variant-numeric: tabular-nums;">{{ formula }}</p>
+
+      <table class="table-surface">
+        <tbody>
+          <tr><td>CGPA (×10)</td><td class="tabular-nums text-end">{{ '%.2f'|format(academic.cgpa) if academic.cgpa is not none else '—' }}</td></tr>
+          <tr><td>Semester average</td><td class="tabular-nums text-end">{{ '%.2f'|format(academic.semester_average) }}</td></tr>
+          <tr><td>10th percentage</td><td class="tabular-nums text-end">{{ '%.2f'|format(academic.tenth_percentage) if academic.tenth_percentage is not none else '—' }}</td></tr>
+          <tr><td>12th / Diploma percentage</td><td class="tabular-nums text-end">{{ '%.2f'|format(academic.twelfth_percentage) if academic.twelfth_percentage is not none else '—' }}</td></tr>
+          <tr><td>Active arrears</td><td class="tabular-nums text-end">{{ academic.active_arrears }}</td></tr>
+          <tr><td>Cleared arrears</td><td class="tabular-nums text-end">{{ academic.cleared_arrears }}</td></tr>
+        </tbody>
+      </table>
+      <p class="text-muted-custom small mb-0 mt-2">
+        Semester average is derived from your verified semester SGPA values (SGPA × 10),
+        falling back to CGPA × 10 until marks are entered.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="card-surface card-pad mt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h2 class="h3-card">Semester-Wise Academic Records</h2>
+      <div class="small text-muted-custom tabular-nums">
+        CGPA: {{ '%.2f'|format(academic.cgpa) if academic.cgpa is not none else '—' }}
+        · {{ academic.active_arrears }} active arrear(s)
+        · {{ academic.cleared_arrears }} cleared arrear(s)
+      </div>
+    </div>
+    {% if not locked and semester_marks %}
+      <button type="button" class="btn btn-sm btn-outline-navy" data-bs-toggle="collapse"
+              data-bs-target="#semesterForm" aria-expanded="true" aria-controls="semesterForm">
+        <i class="bi bi-plus-lg"></i> Add / update semester
+      </button>
+    {% endif %}
+  </div>
+
+  {% if semester_marks %}
+    <div class="table-responsive">
+      <table class="table-surface">
+        <thead>
+          <tr>
+            <th>Semester</th><th>SGPA</th><th>Percentage</th><th>Active arrears</th><th>Status</th>
+            {% if not locked %}<th class="text-end">Action</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for mark in semester_marks %}
+            <tr>
+              <td>{{ mark.label }}</td>
+              <td class="tabular-nums">{{ '%.2f'|format(mark.sgpa) if mark.sgpa is not none else '—' }}</td>
+              <td class="tabular-nums">{{ '%.1f'|format(mark.percentage) ~ '%' if mark.percentage is not none else '—' }}</td>
+              <td class="tabular-nums">{{ mark.active_arrears }}</td>
+              <td>{{ status_badge(mark.verification_status) }}</td>
+              {% if not locked %}
+                <td class="text-end">
+                  {% if mark.verification_status != review_status.APPROVED %}
+                    <form method="post" action="{{ url_for('student.delete_semester', mark_id=mark.id) }}"
+                          onsubmit="return confirm('Remove {{ mark.label }}?');">
+                      {{ semester_form.csrf_token }}
+                      <button type="submit" class="btn btn-sm btn-outline-navy">
+                        <i class="bi bi-trash"></i> Remove
+                      </button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted-custom small">Verified</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted-custom mb-3">No semester records yet. Add your first semester below.</p>
+  {% endif %}
+
+  {% if not locked %}
+    <div class="collapse {{ 'show' if not semester_marks else '' }}" id="semesterForm">
+      <hr class="my-4">
+      <h3 class="h3-card mb-3">Add / update a semester</h3>
+      <form method="post" action="{{ url_for('student.save_semester') }}" novalidate>
+        {{ semester_form.hidden_tag() }}
+        <div class="row g-3 align-items-end">
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ semester_form.semester_no.id }}">{{ semester_form.semester_no.label.text }}</label>
+            {{ semester_form.semester_no(class="form-select") }}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ semester_form.sgpa.id }}">{{ semester_form.sgpa.label.text }}</label>
+            {{ semester_form.sgpa(class="form-control tabular-nums", step="0.01") }}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ semester_form.active_arrears.id }}">{{ semester_form.active_arrears.label.text }}</label>
+            {{ semester_form.active_arrears(class="form-control tabular-nums") }}
+          </div>
+          <div class="col-12">
+            {{ semester_form.submit(class="btn btn-navy") }}
+            <span class="text-muted-custom small ms-2">Saved semesters are re-submitted for verification.</span>
+          </div>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

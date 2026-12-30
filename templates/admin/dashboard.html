@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Super Admin dashboard — Place Smart{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Super Admin / Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Super Admin dashboard</h1>
+    <p class="text-muted-custom mb-0">Platform administration and scoring governance.</p>
+  </div>
+  <span class="badge-status is-neutral"><i class="bi bi-shield-lock"></i>Super Admin</span>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card">
+    <div class="stat-label">Students</div>
+    <div class="stat-value tabular-nums">{{ kpis.students }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Placement Incharges</div>
+    <div class="stat-value tabular-nums">{{ kpis.officers }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Super Admins</div>
+    <div class="stat-value tabular-nums">{{ kpis.admins }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Departments</div>
+    <div class="stat-value tabular-nums">{{ kpis.departments }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Audit entries</div>
+    <div class="stat-value tabular-nums">{{ kpis.audit_entries }}</div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h2-section mb-3">Active scoring weights</h2>
+      {% if active_weights %}
+        <p class="mb-2">
+          <span class="badge-status is-success">
+            <i class="bi bi-check-circle-fill"></i>{{ active_weights.version_label }}
+          </span>
+        </p>
+        <p class="text-muted-custom small mb-1">Overall score formula</p>
+        <p class="fw-semibold mb-3">{{ active_weights.formula_text }}</p>
+        <dl class="row mb-0 small">
+          <dt class="col-7 text-muted-custom fw-normal">Academic</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active_weights.academic_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Test</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active_weights.test_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Resume</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active_weights.resume_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Certificate</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active_weights.certificate_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Activity</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active_weights.activity_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Skill match (vs. overall)</dt>
+          <dd class="col-5 text-end tabular-nums mb-0">{{ active_weights.skill_match_weight|round(1) }}%</dd>
+        </dl>
+      {% else %}
+        <p class="text-muted-custom mb-3">
+          No weight version is active. Publish one before scoring runs.
+        </p>
+      {% endif %}
+      <a href="{{ url_for('admin.weights') }}" class="btn btn-navy btn-sm mt-3">
+        <i class="bi bi-sliders"></i> Manage score weights
+      </a>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h2-section mb-3">Recent activity</h2>
+      <table class="table-surface">
+        <thead>
+          <tr><th>Action</th><th>Entity</th><th>By</th><th>When</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in recent_audit %}
+            <tr>
+              <td>{{ entry.action }}</td>
+              <td class="text-muted-custom">{{ entry.entity_type }}{% if entry.entity_id %}#{{ entry.entity_id }}{% endif %}</td>
+              <td class="text-muted-custom">{{ entry.actor_email or 'system' }}</td>
+              <td class="tabular-nums text-muted-custom">{{ entry.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="text-muted-custom">No audit entries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

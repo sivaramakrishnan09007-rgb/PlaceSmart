@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Results — Place Smart{% endblock %}
+{% block page_title %}Results{% endblock %}
+{% block breadcrumb %}Student / Results{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Results</h1>
+    <p class="text-muted-custom mb-0">
+      Scorecards for every test you have taken, with section-wise accuracy and an answer-key review.
+    </p>
+  </div>
+  <span class="badge-status is-neutral"><i class="bi bi-clipboard-data"></i>{{ results|length }} attempt(s)</span>
+</div>
+
+{% if results %}
+  <div class="row g-4">
+    {% for row in results %}
+      {% set attempt = row.attempt %}
+      <div class="col-lg-6">
+        <div class="card-surface card-pad h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+              <h2 class="h3-card mb-1">{{ row.test.title }}</h2>
+              <div class="small text-muted-custom">
+                Attempt {{ attempt.attempt_no }} ·
+                submitted {{ attempt.submitted_at.strftime('%d %b %Y, %H:%M') if attempt.submitted_at else '—' }}
+              </div>
+            </div>
+            {% if attempt.status.value == 'invalidated' %}
+              <span class="badge-status is-danger"><i class="bi bi-slash-circle"></i>Invalidated</span>
+            {% elif row.passed %}
+              <span class="badge-status is-success"><i class="bi bi-check-circle-fill"></i>Passed</span>
+            {% else %}
+              <span class="badge-status is-warning"><i class="bi bi-x-circle-fill"></i>Not passed</span>
+            {% endif %}
+          </div>
+
+          <div class="stat-grid mt-3">
+            <div class="stat-card">
+              <div class="stat-label">Score</div>
+              <div class="stat-value tabular-nums">
+                {{ attempt.total_score|float|round(2) }}
+                <span class="fs-6 text-muted-custom">/ {{ attempt.max_score|float|round(2) }}</span>
+              </div>
+              <div class="stat-hint">Marks earned</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Weighted score</div>
+              <div class="stat-value tabular-nums">{{ attempt.percentage|float|round(1) }}%</div>
+              <div class="stat-hint">Pass mark {{ row.test.pass_percentage|float|round(0)|int }}%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Percentile</div>
+              <div class="stat-value tabular-nums">
+                {% if row.percentile is not none %}{{ row.percentile }}{% else %}—{% endif %}
+              </div>
+              <div class="stat-hint">Across all attempts</div>
+            </div>
+          </div>
+
+          {% if row.sections %}
+            <div class="mt-3">
+              {% for section in row.sections %}
+                <div class="section-row">
+                  <div class="d-flex justify-content-between small">
+                    <span>{{ section.label }}</span>
+                    <span class="tabular-nums text-muted-custom">
+                      {{ section.awarded|round(1) }}/{{ section.max|round(1) }}
+                      ({{ section.accuracy|round(1) if section.accuracy is not none else 0 }}%)
+                    </span>
+                  </div>
+                  <div class="section-bar">
+                    <span style="width: {{ section.accuracy|round(1) if section.accuracy is not none else 0 }}%"></span>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="mt-auto pt-4">
+            <a class="btn btn-outline-navy"
+               href="{{ url_for('student.result_detail', attempt_id=attempt.id) }}">
+              <i class="bi bi-list-check"></i> View answer key
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-surface card-pad">
+    <div class="doc-empty">
+      <i class="bi bi-clipboard-x fs-1 d-block mb-2"></i>
+      You have not completed any tests yet. Your scorecards will appear here once you submit one.
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

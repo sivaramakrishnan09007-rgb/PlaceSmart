@@ -1,0 +1,16 @@
+{# Flash messages. Categories map to Bootstrap variants and use ARIA roles so
+   screen readers announce them. #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="mb-4" aria-live="polite">
+      {% for category, message in messages %}
+        {% set variant = 'danger' if category == 'error' else category %}
+        {% if variant not in ['success', 'danger', 'warning', 'info'] %}{% set variant = 'info' %}{% endif %}
+        <div class="alert alert-{{ variant }} d-flex align-items-start gap-2 mb-2" role="alert" data-autodismiss>
+          <i class="bi {{ 'bi-check-circle-fill' if variant == 'success' else 'bi-exclamation-triangle-fill' if variant in ['danger', 'warning'] else 'bi-info-circle-fill' }}"></i>
+          <span>{{ message }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

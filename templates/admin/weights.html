@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Score weights — Place Smart{% endblock %}
+{% block page_title %}Score weights{% endblock %}
+{% block breadcrumb %}Super Admin / Score weights{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Composite score weights</h1>
+    <p class="text-muted-custom mb-0">
+      Configure how the Overall placement score is built from verified records.
+      Publishing a version archives the current one and rescores every student.
+    </p>
+  </div>
+  <span class="badge-status is-neutral"><i class="bi bi-sliders"></i>Scoring governance</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h2-section mb-3">Active version</h2>
+      {% if active %}
+        <p class="mb-2">
+          <span class="badge-status is-success">
+            <i class="bi bi-check-circle-fill"></i>{{ active.version_label }}
+          </span>
+          <span class="text-muted-custom small ms-2">
+            published {{ active.published_at.strftime('%Y-%m-%d %H:%M') }}
+          </span>
+        </p>
+        <p class="text-muted-custom small mb-1">Overall formula</p>
+        <p class="fw-semibold mb-3">{{ active.formula_text }}</p>
+        <dl class="row mb-0 small">
+          <dt class="col-7 text-muted-custom fw-normal">Academic</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active.academic_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Test</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active.test_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Resume</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active.resume_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Certificate</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active.certificate_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Activity</dt>
+          <dd class="col-5 text-end tabular-nums">{{ active.activity_weight|round(1) }}%</dd>
+          <dt class="col-7 text-muted-custom fw-normal">Skill match (vs. overall)</dt>
+          <dd class="col-5 text-end tabular-nums mb-0">{{ active.skill_match_weight|round(1) }}%</dd>
+        </dl>
+        {% if active.change_reason %}
+          <p class="text-muted-custom small mt-3 mb-0">Reason on file: {{ active.change_reason }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('admin.recalculate_scores') }}" class="mt-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline-navy btn-sm">
+            <i class="bi bi-arrow-repeat"></i> Recalculate all scores now
+          </button>
+        </form>
+      {% else %}
+        <p class="text-muted-custom mb-0">
+          No weight version is active. Publish one below before scoring runs.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h2-section mb-3">Publish a new version</h2>
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row g-3">
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.academic_weight.id }}">{{ form.academic_weight.label.text }}</label>
+            {{ form.academic_weight(class="form-control tabular-nums" + (" is-invalid" if form.academic_weight.errors else ""), step="0.01") }}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.test_weight.id }}">{{ form.test_weight.label.text }}</label>
+            {{ form.test_weight(class="form-control tabular-nums" + (" is-invalid" if form.test_weight.errors else ""), step="0.01") }}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.resume_weight.id }}">{{ form.resume_weight.label.text }}</label>
+            {{ form.resume_weight(class="form-control tabular-nums" + (" is-invalid" if form.resume_weight.errors else ""), step="0.01") }}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.certificate_weight.id }}">{{ form.certificate_weight.label.text }}</label>
+            {{ form.certificate_weight(class="form-control tabular-nums" + (" is-invalid" if form.certificate_weight.errors else ""), step="0.01") }}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.activity_weight.id }}">{{ form.activity_weight.label.text }}</label>
+            {{ form.activity_weight(class="form-control tabular-nums" + (" is-invalid" if form.activity_weight.errors else ""), step="0.01") }}
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="{{ form.skill_match_weight.id }}">{{ form.skill_match_weight.label.text }}</label>
+            {{ form.skill_match_weight(class="form-control tabular-nums" + (" is-invalid" if form.skill_match_weight.errors else ""), step="0.01") }}
+          </div>
+
+          {% for error in form.academic_weight.errors %}
+            <div class="col-12"><div class="field-error">{{ error }}</div></div>
+          {% endfor %}
+
+          <div class="col-12">
+            <p class="text-muted-custom small mb-0">
+              The five component weights must total exactly 100%. Skill match is applied
+              per drive: <span class="tabular-nums">Match = (100 − skill-match)% × Overall
+              + skill-match% × skill match</span>.
+            </p>
+          </div>
+
+          <div class="col-sm-6">
+            <label class="form-label" for="{{ form.version_label.id }}">{{ form.version_label.label.text }}</label>
+            {{ form.version_label(class="form-control", placeholder="e.g. v2.0") }}
+            {% for error in form.version_label.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label" for="{{ form.change_reason.id }}">{{ form.change_reason.label.text }}</label>
+            {{ form.change_reason(class="form-control" + (" is-invalid" if form.change_reason.errors else ""), rows="2") }}
+            {% for error in form.change_reason.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="col-12">
+            {{ form.submit(class="btn btn-navy") }}
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card-surface card-pad mt-4">
+  <h2 class="h2-section mb-3">Version history</h2>
+  <div class="table-responsive">
+    <table class="table-surface">
+      <thead>
+        <tr>
+          <th>Version</th><th>Acad.</th><th>Test</th><th>Resume</th><th>Cert.</th>
+          <th>Activity</th><th>Skill match</th><th>Published</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for version in history %}
+          <tr>
+            <td class="fw-semibold">{{ version.version_label }}</td>
+            <td class="tabular-nums">{{ version.academic_weight|round(1) }}%</td>
+            <td class="tabular-nums">{{ version.test_weight|round(1) }}%</td>
+            <td class="tabular-nums">{{ version.resume_weight|round(1) }}%</td>
+            <td class="tabular-nums">{{ version.certificate_weight|round(1) }}%</td>
+            <td class="tabular-nums">{{ version.activity_weight|round(1) }}%</td>
+            <td class="tabular-nums">{{ version.skill_match_weight|round(1) }}%</td>
+            <td class="tabular-nums text-muted-custom">{{ version.published_at.strftime('%Y-%m-%d') }}</td>
+            <td>
+              {% if version.is_active %}
+                <span class="badge-status is-success">Active</span>
+              {% else %}
+                <span class="badge-status is-neutral">Archived</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="text-muted-custom">No weight versions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Tests — Place Smart{% endblock %}
+{% block page_title %}Online Tests{% endblock %}
+{% block breadcrumb %}Student / Tests{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Online Tests</h1>
+    <p class="text-muted-custom mb-0">
+      Timed aptitude, logical, communication, programming and technical papers. The countdown is
+      enforced on the server — start only when you are ready to focus.
+    </p>
+  </div>
+  <span class="badge-status is-neutral"><i class="bi bi-journal-check"></i>{{ rows|length }} available</span>
+</div>
+
+{% if rows %}
+  <div class="row g-4">
+    {% for row in rows %}
+      <div class="col-lg-6">
+        <div class="card-surface card-pad h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+              <h2 class="h3-card mb-1">{{ row.test.title }}</h2>
+              <p class="text-muted-custom small mb-0">
+                {{ row.test.description or 'No description provided.' }}
+              </p>
+            </div>
+            {% if not row.test.is_open() and not row.open %}
+              <span class="badge-status is-danger"><i class="bi bi-lock-fill"></i>Closed</span>
+            {% elif row.open %}
+              <span class="badge-status is-warning"><i class="bi bi-hourglass-split"></i>In progress</span>
+            {% else %}
+              <span class="badge-status is-success"><i class="bi bi-unlock-fill"></i>Open</span>
+            {% endif %}
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <span class="badge-status is-neutral"><i class="bi bi-clock"></i>{{ row.test.duration_minutes }} min</span>
+            <span class="badge-status is-neutral"><i class="bi bi-list-ol"></i>{{ row.question_count }} questions</span>
+            <span class="badge-status is-neutral"><i class="bi bi-trophy"></i>Pass {{ row.test.pass_percentage|float|round(0)|int }}%</span>
+            <span class="badge-status is-neutral">
+              <i class="bi bi-arrow-repeat"></i>{{ row.remaining }} of {{ row.test.max_attempts }} attempt(s) left
+            </span>
+          </div>
+
+          <div class="mt-3 small text-muted-custom">
+            <span class="fw-semibold text-body">Section weights:</span>
+            {% for name, weight in row.test.section_weights.items() %}
+              {% if weight %}{{ name.replace('_', ' ')|title }} {{ weight|round(0)|int }}%{% if not loop.last %}, {% endif %}{% endif %}
+            {% endfor %}
+          </div>
+
+          <div class="mt-auto pt-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            {% if row.latest and row.latest.status.value != 'in_progress' %}
+              <a class="btn btn-sm btn-outline-navy"
+                 href="{{ url_for('student.result_detail', attempt_id=row.latest.id) }}">
+                <i class="bi bi-clipboard-data"></i> Last result
+                <span class="tabular-nums">{{ row.latest.percentage|float|round(1) }}%</span>
+              </a>
+            {% else %}
+              <span class="small text-muted-custom">
+                {% if row.best is not none %}Best so far: <strong class="tabular-nums">{{ row.best|round(1) }}%</strong>{% else %}Not attempted yet{% endif %}
+              </span>
+            {% endif %}
+
+            {% if row.can_start %}
+              <a class="btn btn-navy" href="{{ url_for('student.take_test', test_id=row.test.id) }}">
+                <i class="bi bi-play-fill"></i> {{ 'Resume test' if row.open else 'Start test' }}
+              </a>
+            {% else %}
+              <span class="badge-status is-neutral" title="{{ row.reason }}">
+                <i class="bi bi-info-circle"></i>{{ row.reason }}
+              </span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-surface card-pad">
+    <div class="doc-empty">
+      <i class="bi bi-journal-x fs-1 d-block mb-2"></i>
+      No tests are available for your department right now. Check back when the placement team
+      publishes one.
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

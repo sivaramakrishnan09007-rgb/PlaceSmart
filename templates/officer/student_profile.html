@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% from "partials/_badges.html" import status_badge %}
+{% block title %}{{ student.full_name }} — 360° Profile — Place Smart{% endblock %}
+{% block page_title %}360° Student Profile{% endblock %}
+{% block breadcrumb %}Placement Incharge / Students / {{ student.register_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">{{ student.full_name }}</h1>
+    <p class="text-muted-custom mb-0 tabular-nums">
+      {{ student.register_number }} &middot; {{ student.department.label }} &middot; Batch {{ student.batch_year }}
+      &middot; {{ student.email }}
+    </p>
+  </div>
+  <a class="btn btn-sm btn-outline-navy" href="{{ url_for('officer.students') }}">
+    <i class="bi bi-arrow-left me-1"></i>Back to Directory
+  </a>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card-surface card-pad h-100">
+      <div class="text-muted-custom small fw-semibold">Overall Placement Score</div>
+      <div class="display-6 fw-bold text-navy tabular-nums mt-1">
+        {{ '%.2f'|format(score.overall_score|float) if score else '0.00' }}
+      </div>
+      <div class="small text-muted-custom mt-1 tabular-nums">
+        Department Rank: {{ '#' ~ rank ~ ' of ' ~ cohort if rank else 'Unranked' }}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-surface card-pad h-100">
+      <div class="text-muted-custom small fw-semibold">Academics</div>
+      <div class="display-6 fw-bold tabular-nums mt-1">
+        {{ academic.cgpa if academic and academic.cgpa is not none else '—' }} <span class="fs-6 fw-normal text-muted-custom">CGPA</span>
+      </div>
+      <div class="mt-2">
+        {% if academic %}
+          {{ status_badge(academic.verification_status) }}
+          <span class="small text-muted-custom ms-2 tabular-nums">Active Arrears: {{ academic.active_arrears }}</span>
+        {% else %}
+          <span class="badge-status is-neutral">Not Submitted</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-surface card-pad h-100">
+      <div class="text-muted-custom small fw-semibold">Confirmed Resume</div>
+      {% if confirmed_resume %}
+        <div class="fw-semibold mt-2">Version v{{ confirmed_resume.version }}</div>
+        <div class="small text-muted-custom mt-1">
+          {{ confirmed_resume.skills|length }} verified skill(s)
+        </div>
+      {% else %}
+        <div class="text-muted-custom mt-2">No confirmed resume yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Score Breakdown</h2>
+      {% if component_rows %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr><th>Component</th><th class="text-end">Weight</th><th class="text-end">Score</th></tr>
+            </thead>
+            <tbody>
+              {% for c in component_rows %}
+                <tr>
+                  <td>{{ c.label }}</td>
+                  <td class="text-end tabular-nums">{{ '%.0f'|format(c.weight) }}%</td>
+                  <td class="text-end fw-semibold tabular-nums">{{ '%.2f'|format(c.score) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted-custom mb-0">No score snapshot available.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Company Drive Applications ({{ applications|length }})</h2>
+      {% if applications %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr><th>Company</th><th class="text-end">Match</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {% for app in applications %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ app.drive.company_name }}</div>
+                    <div class="small text-muted-custom">{{ app.drive.role_title }}</div>
+                  </td>
+                  <td class="text-end tabular-nums">{{ app.match_score_at_apply or '—' }}</td>
+                  <td><span class="badge-status is-neutral">{{ app.status.value|title }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted-custom mb-0">No drive applications recorded.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Certificates ({{ certificates|length }}) &amp; Activities ({{ activities|length }})</h2>
+      <ul class="list-group list-group-flush">
+        {% for c in certificates %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-patch-check me-2"></i>{{ c.title }}</span>
+            {{ status_badge(c.review_status) }}
+          </li>
+        {% endfor %}
+        {% for a in activities %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-star me-2"></i>{{ a.title }}</span>
+            {{ status_badge(a.review_status) }}
+          </li>
+        {% endfor %}
+        {% if not certificates and not activities %}
+          <li class="list-group-item px-0 text-muted-custom">No certificates or activities submitted.</li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Test Attempts ({{ attempts|length }})</h2>
+      {% if attempts %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr><th>Test</th><th class="text-end">Score</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {% for att in attempts %}
+                <tr>
+                  <td>{{ att.test.title }}</td>
+                  <td class="text-end tabular-nums">{{ att.percentage|float|round(1) }}%</td>
+                  <td><span class="badge-status is-neutral">{{ att.status.value|replace('_', ' ')|title }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted-custom mb-0">No test attempts recorded.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

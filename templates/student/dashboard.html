@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Student dashboard — Place Smart{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Student / Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Hello, {{ student.full_name.split(' ')[0] }}</h1>
+    <p class="text-muted-custom mb-0">
+      {{ student.register_number }} &middot; {{ student.department.label }} &middot; Batch {{ student.batch_year }}
+    </p>
+  </div>
+  <span class="badge-status is-neutral"><i class="bi bi-person-badge"></i>Student</span>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card">
+    <div class="d-flex justify-content-between">
+      <div>
+        <div class="stat-label">Profile completion</div>
+        <div class="stat-value tabular-nums">{{ summary.profile_completion }}%</div>
+      </div>
+      <span class="stat-icon"><i class="bi bi-person-check"></i></span>
+    </div>
+    <div class="progress mt-2" style="height:6px" role="progressbar"
+         aria-valuenow="{{ summary.profile_completion }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar" style="width: {{ summary.profile_completion }}%"></div>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Current CGPA</div>
+    <div class="stat-value tabular-nums">{{ '%.2f'|format(summary.cgpa) if summary.cgpa is not none else '—' }}</div>
+    <div class="stat-hint">Verified against mark sheets</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Active arrears</div>
+    <div class="stat-value tabular-nums">{{ summary.active_arrears }}</div>
+    <div class="stat-hint">Cleared arrears are recorded separately</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Resume</div>
+    <div class="stat-value" style="font-size:20px">
+      {% if summary.resume_confirmed %}
+        <span class="badge-status is-success"><i class="bi bi-check-circle-fill"></i>Confirmed</span>
+      {% else %}
+        <span class="badge-status is-warning"><i class="bi bi-clock-fill"></i>Not confirmed</span>
+      {% endif %}
+    </div>
+    <div class="stat-hint">Only a confirmed resume counts towards scoring</div>
+  </div>
+</div>
+
+{% if score %}
+<div class="card-surface card-pad mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <div>
+      <h2 class="h2-section mb-1">Placement score</h2>
+      <p class="text-muted-custom small mb-0">{{ score.weight_version.formula_text }}</p>
+    </div>
+    {% if rank %}
+      <span class="badge-status is-neutral">
+        <i class="bi bi-trophy"></i>Department rank {{ rank }}{% if cohort %} of {{ cohort }}{% endif %}
+      </span>
+    {% endif %}
+  </div>
+  <div class="row g-4 align-items-center">
+    <div class="col-md-4">
+      <div class="stat-label">Overall score</div>
+      <div class="d-flex align-items-end gap-2">
+        <span class="stat-value tabular-nums">{{ '%.2f'|format(score.overall_score) }}</span>
+        <span class="text-muted-custom mb-1">/ 100</span>
+      </div>
+      <div class="text-muted-custom small mt-1">Weight version {{ score.weight_version.version_label }}</div>
+    </div>
+    <div class="col-md-8">
+      <table class="table-surface">
+        <thead>
+          <tr><th>Component</th><th class="text-end">Score</th><th class="text-end">Weight</th></tr>
+        </thead>
+        <tbody>
+          {% for row in component_rows %}
+            <tr>
+              <td>{{ row.label }}</td>
+              <td class="tabular-nums text-end">{{ '%.2f'|format(row.score) }}</td>
+              <td class="tabular-nums text-end">{{ row.weight|round(1) }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="text-muted-custom small mb-0 mt-2">
+    Scores are recalculated from your verified records. The department rank compares you
+    with the other scored students in {{ student.department.label }}.
+  </p>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h2-section mb-3">Profile details</h2>
+      <dl class="row mb-0">
+        <dt class="col-sm-5 text-muted-custom fw-normal">Full name</dt>
+        <dd class="col-sm-7">{{ student.full_name }}</dd>
+        <dt class="col-sm-5 text-muted-custom fw-normal">Register number</dt>
+        <dd class="col-sm-7">{{ student.register_number }}</dd>
+        <dt class="col-sm-5 text-muted-custom fw-normal">Student email</dt>
+        <dd class="col-sm-7">{{ student.email }}</dd>
+        <dt class="col-sm-5 text-muted-custom fw-normal">Department</dt>
+        <dd class="col-sm-7">{{ student.department.label }}</dd>
+        <dt class="col-sm-5 text-muted-custom fw-normal">Batch</dt>
+        <dd class="col-sm-7">{{ student.batch_year }}</dd>
+        <dt class="col-sm-5 text-muted-custom fw-normal">Mobile</dt>
+        <dd class="col-sm-7 mb-0">{{ student.phone or '—' }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h2-section mb-3">Evidence status</h2>
+      <table class="table-surface">
+        <thead>
+          <tr><th>Evidence</th><th>Approved</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Certificates</td>
+            <td class="tabular-nums">{{ summary.certificates_approved }}</td>
+            <td class="tabular-nums">{{ summary.certificates_total }}</td>
+          </tr>
+          <tr>
+            <td>Activities</td>
+            <td class="tabular-nums">{{ summary.activities_approved }}</td>
+            <td class="tabular-nums">{{ summary.activities_total }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-muted-custom small mb-0 mt-2">
+        Only items approved by the Placement Incharge contribute to your score.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

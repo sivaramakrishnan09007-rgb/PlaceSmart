@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ test.title }} — Place Smart{% endblock %}
+{% block page_title %}{{ test.title }}{% endblock %}
+{% block breadcrumb %}Student / Tests / Exam{% endblock %}
+
+{% block content %}
+<form id="attempt-form"
+      method="post"
+      action="{{ url_for('student.submit_attempt', attempt_id=attempt.id) }}"
+      data-attempt-id="{{ attempt.id }}"
+      data-remaining="{{ remaining }}"
+      data-autosave-url="{{ url_for('student.autosave_attempt', attempt_id=attempt.id) }}"
+      autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="exam-topbar card-surface card-pad">
+    <div>
+      <div class="fw-semibold">{{ test.title }}</div>
+      <div class="small text-muted-custom">
+        {{ paper|length }} questions · {{ test.duration_minutes }} minutes ·
+        attempt {{ attempt.attempt_no }} of {{ test.max_attempts }}
+      </div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <span id="autosave-state" class="small text-muted-custom" aria-live="polite">
+        <i class="bi bi-cloud-check"></i> Answers save automatically
+      </span>
+      <span class="exam-timer" id="exam-timer" role="timer">
+        <i class="bi bi-stopwatch"></i>
+        <span class="tabular-nums" id="exam-timer-value">--:--</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-8">
+      {% for item in paper %}
+        <div class="card-surface card-pad exam-question mb-3" id="q{{ item.question.id }}"
+             data-question-id="{{ item.question.id }}" data-position="{{ item.position }}">
+          <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+              <span class="badge-status is-neutral">{{ item.question.category.value.replace('_', ' ')|title }}</span>
+              <span class="badge-status is-neutral">{{ item.question.difficulty.value|title }}</span>
+              <h3 class="h3-card mt-2 mb-0">Q{{ item.position }}. {{ item.question.question_text }}</h3>
+            </div>
+            <span class="small text-muted-custom text-nowrap">{{ item.question.marks|float|round(0)|int }} mark(s)</span>
+          </div>
+
+          <div class="mt-3">
+            {% for index, text in item.options %}
+              <label class="exam-option">
+                <input type="radio" name="q_{{ item.question.id }}" value="{{ index }}"
+                       {{ 'checked' if item.answer and item.answer.selected_index == index else '' }}>
+                <span class="exam-option-text">{{ text }}</span>
+              </label>
+            {% endfor %}
+          </div>
+
+          <label class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" name="mark_{{ item.question.id }}"
+                   {{ 'checked' if item.answer and item.answer.is_marked_for_review else '' }}>
+            <span class="form-check-label small">Mark for review</span>
+          </label>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-4">
+      <div class="exam-palette card-surface card-pad">
+        <h2 class="h3-card mb-3">Question palette</h2>
+        <div class="palette-grid">
+          {% for item in paper %}
+            <button type="button" class="palette-btn" data-target="q{{ item.question.id }}"
+                    aria-label="Go to question {{ item.position }}">{{ item.position }}</button>
+          {% endfor %}
+        </div>
+        <hr>
+        <div class="palette-legend small text-muted-custom">
+          <span><i class="palette-dot is-answered"></i> Answered
+            <span id="count-answered" class="tabular-nums">0</span></span>
+          <span><i class="palette-dot is-marked"></i> Marked
+            <span id="count-marked" class="tabular-nums">0</span></span>
+          <span><i class="palette-dot"></i> Not answered
+            <span id="count-unanswered" class="tabular-nums">0</span></span>
+        </div>
+        <button type="button" class="btn btn-accent w-100 mt-3"
+                data-bs-toggle="modal" data-bs-target="#submitModal">
+          <i class="bi bi-send-check"></i> Submit test
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="submitModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h3-card mb-0">Submit your test?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">You have answered
+            <strong class="tabular-nums" id="modal-answered">0</strong> of {{ paper|length }} questions.
+          </p>
+          <p class="text-muted-custom mb-0 small">
+            Once submitted you cannot change your answers.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-navy" data-bs-dismiss="modal">Keep working</button>
+          <button type="submit" class="btn btn-navy">Submit now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student-test.js') }}"></script>
+{% endblock %}

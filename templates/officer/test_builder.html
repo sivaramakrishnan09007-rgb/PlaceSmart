@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Test Builder — Place Smart{% endblock %}
+{% block page_title %}Test Builder{% endblock %}
+{% block breadcrumb %}Placement Incharge / Tests{% endblock %}
+
+{% macro field(f, control="form-control", hint=None) %}
+  <div class="mb-3">
+    {{ f.label(class="form-label") }}
+    {{ f(class=control + (" is-invalid" if f.errors else "")) }}
+    {% if hint %}<div class="field-hint">{{ hint }}</div>{% endif %}
+    {% for error in f.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro test_meta(form) %}
+  {{ field(form.title) }}
+  {{ field(form.description) }}
+  <div class="row g-3">
+    <div class="col-sm-4">{{ field(form.duration_minutes, hint="1–600 minutes.") }}</div>
+    <div class="col-sm-4">{{ field(form.pass_percentage, hint="0–100%.") }}</div>
+    <div class="col-sm-4">{{ field(form.max_attempts, hint="1–10.") }}</div>
+  </div>
+  <div class="row g-3">
+    <div class="col-sm-6">{{ field(form.start_at, hint="Leave blank to open immediately.") }}</div>
+    <div class="col-sm-6">{{ field(form.end_at, hint="Leave blank to stay open.") }}</div>
+  </div>
+
+  <h3 class="h3-card mt-4 mb-2">Section weights (%)</h3>
+  <div class="row g-3">
+    <div class="col-6 col-md-4">{{ field(form.weight_aptitude) }}</div>
+    <div class="col-6 col-md-4">{{ field(form.weight_logical) }}</div>
+    <div class="col-6 col-md-4">{{ field(form.weight_communication) }}</div>
+    <div class="col-6 col-md-4">{{ field(form.weight_programming) }}</div>
+    <div class="col-6 col-md-4">{{ field(form.weight_technical) }}</div>
+  </div>
+  <div class="field-hint mb-3">
+    Weights are rescaled at scoring time; 100% keeps the score directly comparable.
+  </div>
+
+  <div class="mb-3">
+    {{ form.target_department_ids.label(class="form-label") }}
+    {{ form.target_department_ids(class="form-select", size=5) }}
+    <div class="field-hint">Leave empty to open the test to every department.</div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-3 mb-3">
+    <div class="form-check">{{ form.shuffle_questions(class="form-check-input") }}
+      {{ form.shuffle_questions.label(class="form-check-label") }}</div>
+    <div class="form-check">{{ form.shuffle_options(class="form-check-input") }}
+      {{ form.shuffle_options.label(class="form-check-label") }}</div>
+    <div class="form-check">{{ form.is_published(class="form-check-input") }}
+      {{ form.is_published.label(class="form-check-label") }}</div>
+  </div>
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Test Builder</h1>
+    <p class="text-muted-custom mb-0">
+      Create tests, curate the question bank, set section weights, duration and the departments a
+      test is open to.
+    </p>
+  </div>
+  <button class="btn btn-navy" type="button" data-bs-toggle="collapse" data-bs-target="#createTestPanel">
+    <i class="bi bi-plus-lg"></i> New test
+  </button>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Tests</h2>
+      {% if tests %}
+        <div class="verify-list">
+          {% for t in tests %}
+            <a class="verify-item {{ 'is-active' if selected and selected.id == t.id }}"
+               href="{{ url_for('officer.test_builder', test=t.id) }}">
+              <div class="verify-title">{{ t.title }}</div>
+              <div class="verify-sub">
+                {{ t.duration_minutes }} min · {{ t.questions|length }} questions ·
+                {{ 'published' if t.is_published else 'draft' }}
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted-custom mb-0">No tests yet. Use “New test” to create the first one.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if selected %}
+      <div class="card-surface card-pad mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+          <div>
+            <h2 class="h3-card mb-1">{{ selected.title }}</h2>
+            <div class="small text-muted-custom">
+              {{ selected.questions|length }} questions ·
+              {{ selected.max_attempts }} attempt(s) ·
+              pass {{ selected.pass_percentage|float|round(0)|int }}%
+            </div>
+          </div>
+          {% if selected.is_published %}
+            <span class="badge-status is-success"><i class="bi bi-broadcast"></i>Published</span>
+          {% else %}
+            <span class="badge-status is-warning"><i class="bi bi-pencil-square"></i>Draft</span>
+          {% endif %}
+        </div>
+
+        <form method="post" class="d-inline"
+              action="{{ url_for('officer.publish_test', test_id=selected.id) }}">
+          {{ create_form.csrf_token }}
+          <input type="hidden" name="publish" value="{{ '0' if selected.is_published else '1' }}">
+          <button class="btn btn-sm btn-outline-navy" type="submit">
+            <i class="bi {{ 'bi-arrow-down-circle' if selected.is_published else 'bi-broadcast' }}"></i>
+            {{ 'Move to draft' if selected.is_published else 'Publish' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="card-surface card-pad mb-4">
+        <h2 class="h3-card mb-3">Paper</h2>
+        {% if selected.questions %}
+          <div class="table-responsive">
+            <table class="table-surface">
+              <thead>
+                <tr><th>#</th><th>Question</th><th>Section</th><th>Marks</th><th class="text-end">Action</th></tr>
+              </thead>
+              <tbody>
+                {% for link in selected.questions %}
+                  <tr>
+                    <td class="tabular-nums">{{ loop.index }}</td>
+                    <td>{{ link.question.question_text[:90] }}{% if link.question.question_text|length > 90 %}…{% endif %}</td>
+                    <td>{{ link.question.category.value.replace('_', ' ')|title }}</td>
+                    <td class="tabular-nums">{{ link.effective_marks|float|round(1) }}</td>
+                    <td class="text-end">
+                      <form method="post" class="d-inline"
+                            action="{{ url_for('officer.remove_test_question', test_id=selected.id, link_id=link.id) }}"
+                            onsubmit="return confirm('Remove this question from the paper?');">
+                        {{ create_form.csrf_token }}
+                        <button class="btn btn-sm btn-outline-navy" type="submit" aria-label="Remove question">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted-custom">This paper is empty. Add questions from the bank below.</p>
+        {% endif %}
+
+        <form method="post" class="row g-2 align-items-end mt-3"
+              action="{{ url_for('officer.add_test_question', test_id=selected.id) }}">
+          {{ create_form.csrf_token }}
+          <div class="col-md-9">
+            <label class="form-label" for="add-question">Add a question to this paper</label>
+            <select class="form-select" id="add-question" name="question_id">
+              <option value="">Choose a question…</option>
+              {% for q in available_questions %}
+                <option value="{{ q.id }}">
+                  [{{ q.category.value.replace('_', ' ')|title }}] {{ q.question_text[:70] }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-navy w-100" type="submit"><i class="bi bi-plus-lg"></i> Add</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card-surface card-pad">
+        <h2 class="h3-card mb-3">Edit test</h2>
+        <form method="post" action="{{ url_for('officer.update_test', test_id=selected.id) }}" novalidate>
+          {{ edit_form.hidden_tag() }}
+          {{ test_meta(edit_form) }}
+          {{ edit_form.submit(class="btn btn-navy") }}
+        </form>
+      </div>
+    {% else %}
+      <div class="card-surface card-pad h-100">
+        <div class="doc-empty">
+          <i class="bi bi-sliders fs-1 d-block mb-2"></i>
+          Create a test to start building papers from the question bank.
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="collapse {{ 'show' if not selected }}" id="createTestPanel">
+  <div class="card-surface card-pad mt-4">
+    <h2 class="h3-card mb-3">New test</h2>
+    <form method="post" action="{{ url_for('officer.create_test') }}" novalidate>
+      {{ create_form.hidden_tag() }}
+      {{ test_meta(create_form) }}
+      {{ create_form.submit(class="btn btn-navy") }}
+    </form>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-lg-5">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Add a question to the bank</h2>
+      <form method="post" action="{{ url_for('officer.create_question') }}" novalidate>
+        {{ question_form.hidden_tag() }}
+        <div class="row g-3">
+          <div class="col-sm-6">{{ field(question_form.category, "form-select") }}</div>
+          <div class="col-sm-6">{{ field(question_form.difficulty, "form-select") }}</div>
+        </div>
+        {{ field(question_form.question_text) }}
+        <div class="row g-3">
+          <div class="col-sm-6">{{ field(question_form.option_a) }}</div>
+          <div class="col-sm-6">{{ field(question_form.option_b) }}</div>
+          <div class="col-sm-6">{{ field(question_form.option_c) }}</div>
+          <div class="col-sm-6">{{ field(question_form.option_d) }}</div>
+        </div>
+        <div class="row g-3">
+          <div class="col-sm-6">{{ field(question_form.correct_index, "form-select") }}</div>
+          <div class="col-sm-6">{{ field(question_form.marks) }}</div>
+        </div>
+        {{ field(question_form.explanation) }}
+        {{ question_form.submit(class="btn btn-navy") }}
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-surface card-pad h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h3-card mb-0">Question bank</h2>
+        <span class="badge-status is-neutral"><i class="bi bi-collection"></i>{{ bank|length }} questions</span>
+      </div>
+      {% if bank %}
+        <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+          <table class="table-surface">
+            <thead>
+              <tr><th>Question</th><th>Section</th><th>Difficulty</th><th>Marks</th></tr>
+            </thead>
+            <tbody>
+              {% for q in bank %}
+                <tr>
+                  <td>{{ q.question_text[:80] }}{% if q.question_text|length > 80 %}…{% endif %}</td>
+                  <td>{{ q.category.value.replace('_', ' ')|title }}</td>
+                  <td>{{ q.difficulty.value|title }}</td>
+                  <td class="tabular-nums">{{ q.marks|float|round(1) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted-custom mb-0">The bank is empty. Add your first question using the form.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

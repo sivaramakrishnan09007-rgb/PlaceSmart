@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Company Drives — Place Smart{% endblock %}
+{% block page_title %}Company Drives{% endblock %}
+{% block breadcrumb %}Student / Company Drives{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Company Drives</h1>
+    <p class="text-muted-custom mb-0">
+      Eligibility is checked on the server against your verified academics and confirmed resume skills.
+    </p>
+  </div>
+  <div class="btn-group" role="group" aria-label="Filter drives">
+    <a class="btn btn-sm {{ 'btn-navy' if filter_mode == 'all' else 'btn-outline-navy' }}"
+       href="{{ url_for('student.drives', filter='all') }}">All Drives</a>
+    <a class="btn btn-sm {{ 'btn-navy' if filter_mode == 'eligible' else 'btn-outline-navy' }}"
+       href="{{ url_for('student.drives', filter='eligible') }}">Eligible Only</a>
+    <a class="btn btn-sm {{ 'btn-navy' if filter_mode == 'applied' else 'btn-outline-navy' }}"
+       href="{{ url_for('student.drives', filter='applied') }}">Applied</a>
+  </div>
+</div>
+
+{% if rows %}
+  <div class="row g-4">
+    {% for row in rows %}
+      {% set drive = row.drive %}
+      {% set eval = row.evaluation %}
+      {% set app = row.application %}
+      <div class="col-lg-6">
+        <div class="card-surface card-pad h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+              <h2 class="h3-card mb-1">{{ drive.company_name }}</h2>
+              <div class="fw-semibold text-body">{{ drive.role_title }}</div>
+              <div class="small text-muted-custom mt-1">
+                {% if drive.job_location %}<i class="bi bi-geo-alt"></i> {{ drive.job_location }}{% endif %}
+                {% if drive.package_lpa %}
+                  <span class="ms-2 tabular-nums"><i class="bi bi-cash-stack"></i> {{ drive.package_lpa }} LPA</span>
+                {% endif %}
+                {% if drive.drive_date %}
+                  <span class="ms-2 tabular-nums"><i class="bi bi-calendar-event"></i> {{ drive.drive_date.strftime('%d %b %Y') }}</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="d-flex flex-column align-items-end gap-1">
+              {% if eval.eligible %}
+                <span class="badge-status is-success"><i class="bi bi-check-circle-fill"></i>Eligible</span>
+              {% else %}
+                <span class="badge-status is-danger"><i class="bi bi-x-circle-fill"></i>Not Eligible</span>
+              {% endif %}
+              {% if drive.status.value == 'closed' %}
+                <span class="badge-status is-neutral"><i class="bi bi-lock-fill"></i>Closed</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if drive.description %}
+            <p class="small text-muted-custom mt-3 mb-2">{{ drive.description }}</p>
+          {% endif %}
+
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            {% if drive.min_cgpa is not none %}
+              <span class="badge-status is-neutral tabular-nums">Min CGPA {{ drive.min_cgpa }}</span>
+            {% endif %}
+            {% if drive.max_active_arrears is not none %}
+              <span class="badge-status is-neutral tabular-nums">Max Active Arrears {{ drive.max_active_arrears }}</span>
+            {% endif %}
+            <span class="badge-status is-neutral tabular-nums">
+              <i class="bi bi-stars"></i>Skill Match {{ eval.skill_match_pct|float|round(0)|int }}%
+            </span>
+            <span class="badge-status is-neutral tabular-nums">
+              <i class="bi bi-speedometer2"></i>Match Score {{ eval.match_score|float|round(1) }}
+            </span>
+          </div>
+
+          {% if drive.required_skills %}
+            <div class="mt-3 small">
+              <span class="fw-semibold text-body">Required Skills:</span>
+              {% for name in eval.matched_skills %}
+                <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle me-1">{{ name }}</span>
+              {% endfor %}
+              {% for name in eval.missing_skills %}
+                <span class="badge bg-light text-muted border me-1">{{ name }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% if not eval.eligible %}
+            <div class="alert alert-danger py-2 px-3 mt-3 mb-0 small" role="alert">
+              <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Why you are not eligible:</div>
+              <ul class="mb-0 ps-3">
+                {% for rule in eval.failed_rules %}
+                  <li>{{ rule.message }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="mt-auto pt-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              {% if app and app.status != app_status.WITHDRAWN %}
+                {% if app.status == app_status.SELECTED %}
+                  <span class="badge-status is-success"><i class="bi bi-trophy-fill"></i>Selected</span>
+                {% elif app.status == app_status.SHORTLISTED %}
+                  <span class="badge-status is-success"><i class="bi bi-check2-all"></i>Shortlisted</span>
+                {% elif app.status == app_status.REJECTED %}
+                  <span class="badge-status is-danger"><i class="bi bi-x-circle-fill"></i>Rejected</span>
+                {% else %}
+                  <span class="badge-status is-warning"><i class="bi bi-send-check"></i>Applied</span>
+                {% endif %}
+                {% if app.is_overridden %}
+                  <span class="badge-status is-neutral ms-1" title="{{ app.override_reason }}">
+                    <i class="bi bi-shield-check"></i>Overridden
+                  </span>
+                {% endif %}
+              {% elif drive.application_deadline %}
+                <span class="small text-muted-custom tabular-nums">
+                  Deadline: {{ drive.application_deadline.strftime('%d %b %Y %H:%M') }}
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="d-flex gap-2">
+              {% if app and app.status in [app_status.APPLIED, app_status.SHORTLISTED] %}
+                <form method="post" action="{{ url_for('student.withdraw_drive', drive_id=drive.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+                </form>
+              {% elif eval.eligible and drive.is_accepting_applications() %}
+                <form method="post" action="{{ url_for('student.apply_drive', drive_id=drive.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-navy">
+                    <i class="bi bi-send me-1"></i>Apply Now
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card-surface card-pad empty-state">
+    <i class="bi bi-building"></i>
+    <h2 class="h3-card">No drives match this filter</h2>
+    <p class="text-muted-custom mb-0">
+      Check back soon or switch to "All Drives" to see upcoming campus recruitment drives.
+    </p>
+  </div>
+{% endif %}
+{% endblock %}

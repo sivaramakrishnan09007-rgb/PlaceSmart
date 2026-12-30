@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ summary.test.title }} — Result{% endblock %}
+{% block page_title %}Test Result{% endblock %}
+{% block breadcrumb %}Student / Results / {{ summary.test.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">{{ summary.test.title }}</h1>
+    <p class="text-muted-custom mb-0">
+      Attempt {{ attempt.attempt_no }} ·
+      submitted {{ attempt.submitted_at.strftime('%d %b %Y, %H:%M') if attempt.submitted_at else '—' }}
+      {% if attempt.status.value == 'auto_submitted' %}
+        · <span class="text-warning">auto-submitted when time ran out</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-navy" href="{{ url_for('student.results') }}">
+      <i class="bi bi-arrow-left"></i> All results
+    </a>
+    {% if attempt.status.value != 'invalidated' %}
+      <a class="btn btn-navy" href="{{ url_for('student.tests') }}">
+        <i class="bi bi-journal-check"></i> Back to tests
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if attempt.status.value == 'invalidated' %}
+  <div class="alert alert-danger">
+    <i class="bi bi-slash-circle"></i> This attempt was invalidated by the placement team and does
+    not count towards your score.
+  </div>
+{% else %}
+  <div class="stat-grid mb-4">
+    <div class="stat-card">
+      <div class="stat-label">Weighted score</div>
+      <div class="stat-value tabular-nums">{{ attempt.percentage|float|round(1) }}%</div>
+      <div class="stat-hint">Pass mark {{ summary.test.pass_percentage|float|round(0)|int }}%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Raw marks</div>
+      <div class="stat-value tabular-nums">
+        {{ attempt.total_score|float|round(2) }}
+        <span class="fs-6 text-muted-custom">/ {{ attempt.max_score|float|round(2) }}</span>
+      </div>
+      <div class="stat-hint">Objective questions only</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Percentile</div>
+      <div class="stat-value tabular-nums">
+        {% if summary.percentile is not none %}{{ summary.percentile }}{% else %}—{% endif %}
+      </div>
+      <div class="stat-hint">Across all attempts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Result</div>
+      <div class="stat-value">
+        {% if summary.passed %}
+          <span class="badge-status is-success"><i class="bi bi-check-circle-fill"></i>Passed</span>
+        {% else %}
+          <span class="badge-status is-warning"><i class="bi bi-x-circle-fill"></i>Not passed</span>
+        {% endif %}
+      </div>
+      <div class="stat-hint">&nbsp;</div>
+    </div>
+  </div>
+
+  {% if summary.sections %}
+    <div class="card-surface card-pad mb-4">
+      <h2 class="h3-card mb-3">Section accuracy</h2>
+      {% for section in summary.sections %}
+        <div class="section-row">
+          <div class="d-flex justify-content-between small">
+            <span>{{ section.label }}</span>
+            <span class="tabular-nums text-muted-custom">
+              {{ section.awarded|round(1) }}/{{ section.max|round(1) }}
+              ({{ section.accuracy|round(1) if section.accuracy is not none else 0 }}%)
+            </span>
+          </div>
+          <div class="section-bar">
+            <span style="width: {{ section.accuracy|round(1) if section.accuracy is not none else 0 }}%"></span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="card-surface card-pad">
+    <h2 class="h3-card mb-3">Answer key</h2>
+
+    {% for item in review %}
+      <div class="review-question">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <span class="badge-status {{ 'is-success' if item.is_correct else 'is-danger' }}">
+              <i class="bi {{ 'bi-check-circle-fill' if item.is_correct else 'bi-x-circle-fill' }}"></i>
+              {{ 'Correct' if item.is_correct else 'Incorrect' }}
+            </span>
+            {% if item.selected_index is none %}
+              <span class="badge-status is-neutral ms-1"><i class="bi bi-dash-circle"></i>Not answered</span>
+            {% endif %}
+            <h3 class="h3-card mt-2 mb-0">Q{{ item.position }}. {{ item.question.question_text }}</h3>
+          </div>
+          <span class="small text-muted-custom text-nowrap tabular-nums">
+            {{ item.awarded_marks|round(1) }} / {{ item.question.marks|float|round(1) }}
+          </span>
+        </div>
+
+        <ul class="review-options">
+          {% for index, text, is_correct in item.options %}
+            <li class="{{ 'is-correct' if is_correct else 'is-wrong' if index == item.selected_index else '' }}">
+              {% if is_correct %}<i class="bi bi-check-lg"></i>{% elif index == item.selected_index %}<i class="bi bi-x-lg"></i>{% endif %}
+              {{ text }}
+              {% if index == item.selected_index %}<span class="small text-muted-custom">· your answer</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+
+        {% if item.question.explanation %}
+          <p class="small text-muted-custom mb-0"><strong>Why:</strong> {{ item.question.explanation }}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,109 @@
+{# Role-aware sidebar. Only routes that actually exist are rendered — later
+   phases append their links as those modules are delivered. #}
+<aside class="app-sidebar" aria-label="Primary navigation">
+  <a class="sidebar-brand" href="{{ url_for(role_home_endpoint) }}">
+    <img class="sidebar-brand-logo" src="{{ url_for('static', filename='img/logo.jpg') }}" alt="Place Smart logo">
+    <span>
+      <span class="sidebar-brand-text">Place Smart</span>
+      <span class="sidebar-brand-sub">Placement Portal</span>
+    </span>
+  </a>
+
+  <nav class="sidebar-nav">
+    {% if current_user.role.value == 'student' %}
+      <span class="sidebar-section-label">Student</span>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'student.dashboard' }}"
+         href="{{ url_for('student.dashboard') }}" {{ 'aria-current=page' if request.endpoint == 'student.dashboard' }}>
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'student.profile' }}"
+         href="{{ url_for('student.profile') }}" {{ 'aria-current=page' if request.endpoint == 'student.profile' }}>
+        <i class="bi bi-person-vcard"></i><span>Profile &amp; Academics</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'student.resume' }}"
+         href="{{ url_for('student.resume') }}" {{ 'aria-current=page' if request.endpoint == 'student.resume' }}>
+        <i class="bi bi-file-earmark-person"></i><span>Resume Review</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'student.certificates' }}"
+         href="{{ url_for('student.certificates') }}" {{ 'aria-current=page' if request.endpoint == 'student.certificates' }}>
+        <i class="bi bi-patch-check"></i><span>Certificates</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'student.activities' }}"
+         href="{{ url_for('student.activities') }}" {{ 'aria-current=page' if request.endpoint == 'student.activities' }}>
+        <i class="bi bi-star"></i><span>Activities</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint in ['student.tests', 'student.take_test'] }}"
+         href="{{ url_for('student.tests') }}" {{ 'aria-current=page' if request.endpoint == 'student.tests' }}>
+        <i class="bi bi-journal-check"></i><span>Tests</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint in ['student.results', 'student.result_detail'] }}"
+         href="{{ url_for('student.results') }}" {{ 'aria-current=page' if request.endpoint == 'student.results' }}>
+        <i class="bi bi-clipboard-data"></i><span>Results</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'student.drives' }}"
+         href="{{ url_for('student.drives') }}" {{ 'aria-current=page' if request.endpoint == 'student.drives' }}>
+        <i class="bi bi-building"></i><span>Company Drives</span>
+      </a>
+    {% elif current_user.role.value == 'officer' %}
+      <span class="sidebar-section-label">Placement Incharge</span>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'officer.dashboard' }}"
+         href="{{ url_for('officer.dashboard') }}" {{ 'aria-current=page' if request.endpoint == 'officer.dashboard' }}>
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint in ['officer.students', 'officer.student_detail'] }}"
+         href="{{ url_for('officer.students') }}" {{ 'aria-current=page' if request.endpoint == 'officer.students' }}>
+        <i class="bi bi-people"></i><span>Student List</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'officer.verifications' }}"
+         href="{{ url_for('officer.verifications') }}" {{ 'aria-current=page' if request.endpoint == 'officer.verifications' }}>
+        <i class="bi bi-clipboard-check"></i><span>Verifications</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'officer.resume_reviews' }}"
+         href="{{ url_for('officer.resume_reviews') }}" {{ 'aria-current=page' if request.endpoint == 'officer.resume_reviews' }}>
+        <i class="bi bi-file-earmark-person"></i><span>Resumes</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'officer.test_builder' }}"
+         href="{{ url_for('officer.test_builder') }}" {{ 'aria-current=page' if request.endpoint == 'officer.test_builder' }}>
+        <i class="bi bi-sliders"></i><span>Test Builder</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'officer.drives' }}"
+         href="{{ url_for('officer.drives') }}" {{ 'aria-current=page' if request.endpoint == 'officer.drives' }}>
+        <i class="bi bi-building"></i><span>Company Drives</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'officer.shortlist' }}"
+         href="{{ url_for('officer.shortlist') }}" {{ 'aria-current=page' if request.endpoint == 'officer.shortlist' }}>
+        <i class="bi bi-award"></i><span>Ranking &amp; Shortlist</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'officer.reports' }}"
+         href="{{ url_for('officer.reports') }}" {{ 'aria-current=page' if request.endpoint == 'officer.reports' }}>
+        <i class="bi bi-bar-chart-line"></i><span>Reports</span>
+      </a>
+    {% elif current_user.role.value == 'admin' %}
+      <span class="sidebar-section-label">Super Admin</span>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'admin.dashboard' }}"
+         href="{{ url_for('admin.dashboard') }}" {{ 'aria-current=page' if request.endpoint == 'admin.dashboard' }}>
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'admin.weights' }}"
+         href="{{ url_for('admin.weights') }}" {{ 'aria-current=page' if request.endpoint == 'admin.weights' }}>
+        <i class="bi bi-sliders"></i><span>Score Weights</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'admin.departments' }}"
+         href="{{ url_for('admin.departments') }}" {{ 'aria-current=page' if request.endpoint == 'admin.departments' }}>
+        <i class="bi bi-diagram-3"></i><span>Departments</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'admin.officers' }}"
+         href="{{ url_for('admin.officers') }}" {{ 'aria-current=page' if request.endpoint == 'admin.officers' }}>
+        <i class="bi bi-person-badge"></i><span>Incharge Accounts</span>
+      </a>
+      <a class="sidebar-link {{ 'is-active' if request.endpoint == 'admin.audit_log' }}"
+         href="{{ url_for('admin.audit_log') }}" {{ 'aria-current=page' if request.endpoint == 'admin.audit_log' }}>
+        <i class="bi bi-journal-text"></i><span>Audit Log</span>
+      </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    Signed in as<br><strong class="text-white">{{ current_user.email }}</strong>
+  </div>
+</aside>

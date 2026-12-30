@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Resume review — Place Smart{% endblock %}
+{% block page_title %}Resume review{% endblock %}
+{% block breadcrumb %}Placement Incharge / Resumes{% endblock %}
+
+{% macro resume_badge(status) %}
+  {% if status.value == 'confirmed' %}
+    <span class="badge-status is-success"><i class="bi bi-patch-check-fill"></i>Confirmed</span>
+  {% elif status.value == 'superseded' %}
+    <span class="badge-status is-neutral"><i class="bi bi-clock-history"></i>Superseded</span>
+  {% else %}
+    <span class="badge-status is-warning"><i class="bi bi-hourglass-split"></i>Pending</span>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h1-page">Resume review</h1>
+    <p class="text-muted-custom mb-0">
+      Select a student's resume to preview or download the uploaded document.
+    </p>
+  </div>
+  <span class="badge-status is-warning">
+    <i class="bi bi-inbox"></i>{{ pending_count }} awaiting confirmation
+  </span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-surface card-pad h-100">
+      <h2 class="h3-card mb-3">Student resumes</h2>
+      <div class="verify-list">
+        {% for item in items %}
+          <a class="verify-item {{ 'is-active' if selected and selected.id == item.id }}"
+             href="{{ url_for('officer.resume_reviews', item=item.id) }}"
+             {% if selected and selected.id == item.id %}aria-current="true"{% endif %}>
+            <div class="verify-title">{{ item.student.full_name }} · v{{ item.version }}</div>
+            <div class="verify-sub">
+              {{ item.student.register_number }} · {{ item.student.department_code }}
+            </div>
+            <div class="verify-sub">{{ item.status.value.replace('_', ' ') | title }}</div>
+          </a>
+        {% else %}
+          <p class="text-muted-custom mb-0">
+            <i class="bi bi-check2-circle"></i> No student has uploaded a resume yet.
+          </p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    {% if selected %}
+      <div class="card-surface card-pad">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <h2 class="h2-section">{{ selected.student.full_name }} — version {{ selected.version }}</h2>
+            <p class="text-muted-custom small mb-0">
+              <i class="bi bi-person-badge"></i>
+              {{ selected.student.register_number }} · {{ selected.student.department_code }}
+              · batch {{ selected.student.batch_year }}
+            </p>
+          </div>
+          {{ resume_badge(selected.status) }}
+        </div>
+
+        <div class="stat-grid mb-3">
+          <div class="stat-card">
+            <div class="stat-label">Resume score</div>
+            <div class="stat-value tabular-nums">{{ score }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Skills</div>
+            <div class="stat-value tabular-nums">{{ selected.skill_count }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Projects</div>
+            <div class="stat-value tabular-nums">{{ selected.project_count }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Internships</div>
+            <div class="stat-value tabular-nums">{{ selected.internship_count }}</div>
+          </div>
+        </div>
+
+        {% if selected.officer_remark %}
+          <div class="alert alert-info">
+            <div class="fw-semibold mb-1"><i class="bi bi-chat-left-text"></i> Your last feedback</div>
+            <div>{{ selected.officer_remark }}</div>
+          </div>
+        {% endif %}
+
+        {% if selected.file %}
+          {% if selected.file.extension == 'pdf' %}
+            <iframe class="doc-frame" src="{{ url_for('files.download', file_id=selected.file.id) }}"
+                    title="Preview of {{ selected.file.original_name }}"></iframe>
+          {% else %}
+            <div class="doc-empty">
+              <i class="bi bi-file-earmark-word fs-2"></i>
+              <p class="mb-3">This file type cannot be previewed in the browser.</p>
+              <a class="btn btn-sm btn-outline-navy"
+                 href="{{ url_for('files.download', file_id=selected.file.id) }}">
+                Download {{ selected.file.original_name }}
+              </a>
+            </div>
+          {% endif %}
+          <p class="text-muted-custom small mt-2 mb-0">
+            <i class="bi bi-paperclip"></i> {{ selected.file.original_name }} ·
+            {{ selected.file.size_kb }} KB ·
+            <a href="{{ url_for('files.download', file_id=selected.file.id) }}" target="_blank" rel="noopener">
+              open in a new tab
+            </a>
+          </p>
+        {% else %}
+          <div class="doc-empty">
+            <i class="bi bi-inbox fs-2"></i>
+            <p class="mb-0">No document is attached to this version.</p>
+          </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="card-surface card-pad text-center text-muted-custom">
+        <i class="bi bi-file-earmark-person fs-2"></i>
+        <p class="mb-0 mt-2">Select a student's resume from the list to review it.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

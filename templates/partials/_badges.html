@@ -1,0 +1,11 @@
+{# Reusable review-status badge. Colour is never the only signal — each badge
+   pairs an icon with text (WCAG). #}
+{% macro status_badge(status) %}
+  {% if status.value == 'approved' %}
+    <span class="badge-status is-success"><i class="bi bi-check-circle-fill"></i>Approved</span>
+  {% elif status.value == 'rejected' %}
+    <span class="badge-status is-danger"><i class="bi bi-x-circle-fill"></i>Rejected</span>
+  {% else %}
+    <span class="badge-status is-warning"><i class="bi bi-clock-fill"></i>Pending</span>
+  {% endif %}
+{% endmacro %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "partials/_forms.html" import render_field %}
+{% block title %}Student registration — Place Smart{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card is-wide">
+    <div class="auth-header">
+      <h1 class="h1-page">Student registration</h1>
+      <p>Create your placement account. Register number and email must be unique.</p>
+    </div>
+
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+
+      <h2 class="h3-card mb-3">Personal details</h2>
+      <div class="row">
+        <div class="col-md-6">{{ render_field(form.full_name, autocomplete="name") }}</div>
+        <div class="col-md-6">{{ render_field(form.date_of_birth, hint="Optional", autocomplete="bday") }}</div>
+      </div>
+      <div class="row">
+        <div class="col-md-6">{{ render_field(form.email, autocomplete="email") }}</div>
+        <div class="col-md-6">{{ render_field(form.phone, autocomplete="tel") }}</div>
+      </div>
+
+      <h2 class="h3-card mb-3 mt-2">Educational details</h2>
+      <div class="row">
+        <div class="col-md-4">{{ render_field(form.register_number) }}</div>
+        <div class="col-md-4">
+          {{ render_field(form.department, control_class="form-select") }}
+        </div>
+        <div class="col-md-4">
+          {{ render_field(form.batch_year, hint="Expected graduation year", control_class="form-select") }}
+        </div>
+      </div>
+
+      <h2 class="h3-card mb-3 mt-2">Account security</h2>
+      <div class="row">
+        <div class="col-md-6">
+          {{ render_field(form.password, hint="At least 8 characters, with a letter and a number.",
+                          autocomplete="new-password") }}
+        </div>
+        <div class="col-md-6">{{ render_field(form.confirm_password, autocomplete="new-password") }}</div>
+      </div>
+
+      {{ form.submit(class="btn btn-navy w-100 py-2") }}
+    </form>
+
+    <div class="auth-alt">
+      Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
